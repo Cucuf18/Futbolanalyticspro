@@ -1,5 +1,6 @@
 import { getWeights, getMarketReliability } from './weightOptimizer.js';
 import { goalsModelV2 } from './goalsModelV2.js';
+import { applyKnownBiases } from './biasCorrections.js';
 import { getLeagueProfile, getSignatureBonus, getSignatureNote } from './leagueProfiles.js';
 import { getRating, eloToXgMultiplier } from './ratingPool.js';
 import {
@@ -271,7 +272,9 @@ function buildCandidatePicks(ctx) {
   const picks = [];
   const push = (p) => {
     if (!p) return;
-    const finalized = finalizePick(p);
+    // Se corrige ANTES de calcular cuotas y categorias, para que todo lo
+    // demas use la probabilidad ya corregida (ver biasCorrections.js).
+    const finalized = finalizePick(applyKnownBiases(p, leagueProfile.id));
     if (isUsable(finalized)) picks.push(finalized);
   };
 

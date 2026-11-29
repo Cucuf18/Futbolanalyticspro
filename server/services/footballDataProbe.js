@@ -19,7 +19,7 @@ export async function probeFootballData(teamId = 86, { spacingMs = 1200 } = {}) 
     ['Equipo: ultimos 5 partidos terminados', `/teams/${teamId}/matches?status=FINISHED&limit=5`],
     ['Equipo: 420 dias, limite 60 (el valor antiguo)', `/teams/${teamId}/matches?status=FINISHED&dateFrom=${day(now - 420 * 86400000)}&dateTo=${day(now)}&limit=60`],
     ['Equipo: 720 dias, limite 100 (el del H2H)', `/teams/${teamId}/matches?status=FINISHED&dateFrom=${day(now - 720 * 86400000)}&dateTo=${day(now)}&limit=100`],
-    ['Equipo: 760 dias, limite 100 (el del modelo nuevo)', `/teams/${teamId}/matches?status=FINISHED&dateFrom=${day(now - 760 * 86400000)}&dateTo=${day(now)}&limit=100`],
+    ['Equipo: 760 dias, limite 100 (el que fallaba con error 400)', `/teams/${teamId}/matches?status=FINISHED&dateFrom=${day(now - 760 * 86400000)}&dateTo=${day(now)}&limit=100`],
   ];
   const out = { configured: true, equipo: teamId, pruebas: [] };
   for (const [name, path] of tests) {

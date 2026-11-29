@@ -20,7 +20,9 @@ import { ingestMatches, getRating } from './ratingPool.js';
 
 const HISTORY_TTL = 12 * 60 * 60 * 1000; // 12 horas
 const FAILED_TTL = 60 * 1000; // 1 minuto si la descarga fallo
-const LOOKBACK_DAYS = 760; // ~2 temporadas: el modelo de goles v2 usa vida media de 240 dias
+// ~2 temporadas. 720 dias es el rango maximo que acepta la API gratuita: con 760 respondia
+// 400 (se vio en los registros de Render el 28/11), asi que NO subir de aqui.
+const LOOKBACK_DAYS = 720;
 const MAX_MATCHES = 100;
 
 // Vida media del decaimiento: un partido de hace 5 meses pesa la mitad
@@ -61,7 +63,7 @@ export async function getTeamHistory(teamId) {
   // cortos que ya se sabe que acepta, en vez de dejar al equipo sin historial.
   let endpoint = '';
   let data = null;
-  for (const [days, limit] of [[LOOKBACK_DAYS, MAX_MATCHES], [720, 100], [420, 60]]) {
+  for (const [days, limit] of [[LOOKBACK_DAYS, MAX_MATCHES], [420, 60]]) {
     const from = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
     endpoint = `/teams/${teamId}/matches?status=FINISHED&dateFrom=${from}&dateTo=${dateTo}&limit=${limit}`;
     data = await fetchFromApi(endpoint);

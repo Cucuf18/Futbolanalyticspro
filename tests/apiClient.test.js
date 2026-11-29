@@ -156,21 +156,34 @@ test('el diagnostico de football-data.org informa codigo, partidos y cuales func
   }
 });
 
-test('si la API rechaza el rango largo (400), el historial reintenta con rangos mas cortos', async () => {
+test('el historial pide 720 dias (el maximo aceptado) y, si la API rechaza (400), reintenta con 420', async () => {
   const saved = globalThis.fetch;
   const seen = [];
   globalThis.fetch = async (url) => {
     const u = String(url);
     const days = Math.round((Date.now() - new Date(u.match(/dateFrom=([\d-]+)/)[1]).getTime()) / 86400000);
     seen.push(days);
-    if (days > 740) return { ok: false, status: 400, headers: headers(), json: async () => ({ message: 'rango' }) };
+    if (days > 600) return { ok: false, status: 400, headers: headers(), json: async () => ({ message: 'rango' }) };
     return { ok: true, status: 200, headers: headers(), json: async () => ({ matches: [finished(950, 1, 1, 0, '2026-10-01T15:00:00Z')] }) };
   };
   try {
     const h = await getTeamHistory(950);
     assert.equal(h.known, true);
-    assert.equal(seen.length, 2); // 760 falla, 720 funciona
-    assert.ok(seen[0] > 740 && seen[1] < 740);
+    assert.equal(seen.length, 2);
+    assert.ok(seen[0] >= 719 && seen[0] <= 721, `la primera consulta debe ser de 720 dias, fue ${seen[0]}`);
+    assert.ok(seen[1] < 600);
+  } finally {
+    globalThis.fetch = saved;
+  }
+});
+
+test('si la API acepta 720 dias, se pide UNA sola vez (sin consultas de mas)', async () => {
+  const saved = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; return { ok: true, status: 200, headers: headers(), json: async () => ({ matches: [finished(952, 1, 2, 1, '2026-10-01T15:00:00Z')] }) }; };
+  try {
+    await getTeamHistory(952);
+    assert.equal(calls, 1);
   } finally {
     globalThis.fetch = saved;
   }

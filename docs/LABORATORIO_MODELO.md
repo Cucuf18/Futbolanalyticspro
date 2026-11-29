@@ -58,7 +58,7 @@ Medido con el motor real y los mismos 7.345 partidos (`scripts/backtest-market.m
 - **Más/menos 2.5 empeora un poco:** +0.0143 → +0.0164. Ese mercado prefería el encogimiento fuerte que se quitó.
 - Calibración de los picks verificables (desvío entre lo que dice y lo que acierta): total +0.4 → +0.1; goles +1.1 → +0.2; handicap −2.2 → −0.8; resultado −8.2 → −4.3. No hay señal de que reaparezca la sobreconfianza en el handicap.
 - El motor registra con qué modelo se hizo cada predicción (`model: v1 | v2`) y el informe de rendimiento las separa, para comparar con partidos reales.
-- El historial por equipo en vivo ahora mira ~2 temporadas (760 días, hasta 100 partidos) en lugar de 420 días y 60 partidos.
+- El historial por equipo en vivo ahora mira ~2 temporadas (720 días, hasta 100 partidos; la API gratuita rechaza rangos de 760 días con un error 400) en lugar de 420 días y 60 partidos.
 
 **No cambia:** el modelo sigue sin dar ventaja apostando (ver BACKTEST_MERCADO.md).
 
@@ -80,3 +80,29 @@ Medido con el motor real y los mismos 7.345 partidos (`scripts/backtest-market.m
 - Una vez que se aprende de las cuotas, el modelo basado en resultados casi no aporta (la mezcla mejora apenas 0.0002).
 - Apuestas simuladas (1X2, ventaja > 5%, apertura Bet365): ROI −5.3% (IC95 −16.2% / +5.7%) frente a −7.6% de apostar a todo; CLV −3.0%. No hay evidencia de ventaja: el intervalo es muy ancho y el CLV es negativo.
 - **Requisito:** necesita el historial de cuotas de los partidos ya jugados (los CSV gratuitos de football-data.co.uk, que se actualizan cada semana). No sirve para ligas sin esos archivos.
+
+---
+
+## Precisión por liga y por tipo de pick, y correcciones de sesgo (28/11/2026)
+
+Motor v2 completo sobre 7.345 partidos (3 temporadas, 8 ligas).
+
+**Calibración global (todos los picks verificables):** Seguros dice 74.5% y acierta 73.6% (n=13.470); Medio riesgo 73.7% / 74.1% (n=18.121); Alto riesgo 55.7% / 56.5% (n=1.545). Estable en las tres temporadas.
+
+**Por liga (1X2):** el favorito del modelo gana 53.9% en Serie A, 53.3% Primeira, 52.5% La Liga, 51.8% Bundesliga, 51.5% Ligue 1, 51.3% Eredivisie, 50.9% Premier y **45.8% Championship** (la más difícil; el mercado también sufre ahí). La distancia con el mercado es parecida en todas (+0.019 a +0.026).
+
+**Sesgos encontrados y corregidos** (ajuste con 2023/24-2024/25, validación en 2025/26):
+1. Picks de goles de un equipo en la línea 1.5: la página decía ~74% y acertaba ~70% (desvío +3.2 y +4.4). Se resta 3.2 puntos.
+2. Ligue 1 y Bundesliga, picks >= 70%: desvío +3.2 y +2.3, estable en los dos bloques. Se aplica la mitad (1.6 y 1.2).
+
+**Probado y descartado** (no mejoraba en la temporada de prueba):
+- Factor de empates por liga: error 1X2 −0.0003 (nada); mejoraba Eredivisie/La Liga pero empeoraba Ligue 1.
+- Escala de goles por liga: el sesgo cambiaba de signo entre bloques (era ruido).
+
+**Resultado en la temporada de prueba (motor completo, antes → después):**
+- Seguros: desvío +0.9 → −0.2. Ligue 1: +3.1 → +1.2. Bundesliga: +1.7 → −0.4.
+- Picks "equipo 1.5": decía 73.2% / acertaba 69.4% → decía 70.7% / acertaba 69.5%.
+- Brier de todos los picks: 0.1939 → 0.1934 (mejora pequeña). 1X2 sin cambios.
+- Apagar sin tocar código: `BIAS_CORRECTIONS=off` en Render.
+
+**Límites:** las mejoras son de uno a tres puntos y no cambian la rentabilidad. Se validó en una sola temporada. Corners, tarjetas y tiros no se pueden verificar y no están en estas cifras.

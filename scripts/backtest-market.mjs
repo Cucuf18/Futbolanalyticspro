@@ -208,11 +208,11 @@ for (const [code, leagueId] of Object.entries(LEAGUES)) {
             for (const pk of pred.matchPicks?.[tier] || []) {
               const hit = gradePick(pk.settle, m.hg, m.ag);
               if (hit === null || hit === undefined) continue;
-              picks.push({ p: pk.probability, type: pk.marketType, tier, hit: hit ? 1 : 0 });
+              picks.push({ p: pk.probability, type: pk.marketType, tier, hit: hit ? 1 : 0, kind: pk.settle?.kind, side: pk.settle?.side, line: pk.settle?.line, over: pk.settle?.over });
             }
           }
           records.push({
-            picks, goalsModel: pred.model?.goals || 'v1',
+            picks, goalsModel: pred.model?.goals || 'v1', xgh: pred.expectedGoals?.home, xga: pred.expectedGoals?.away,
             leagueId, season: s, date: m.date, hg: m.hg, ag: m.ag,
             model: { h: pr.homeWin / 100, d: pr.draw / 100, a: pr.awayWin / 100, over: sec.over25 / 100, under: sec.under25 / 100 },
             // Probabilidades justas (sin margen) del cierre de Pinnacle y del promedio
