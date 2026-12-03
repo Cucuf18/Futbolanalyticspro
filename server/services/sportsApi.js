@@ -3,6 +3,7 @@ import { calculateMatchPrediction } from './predictorEngine.js';
 import { getTeamStats, currentSeason } from './externalDataAggregator.js';
 import { fetchFromApi, getCached, setCache, DEFAULT_TTL } from './footballDataClient.js';
 import { getTeamHistory, compareByCommonOpponents } from './teamHistory.js';
+import { getMarketRating } from './marketRatings.js';
 import { ingestMatches, getRating } from './ratingPool.js';
 import { recordPrediction } from './backtest.js';
 
@@ -560,6 +561,11 @@ export async function getMatchPredictionDetails(homeTeamId, awayTeamId, leagueId
     getTeamStats(awayTeam.name, externalLeagueId, season),
   ]);
 
+  // Ratings aprendidos de las cuotas pasadas (football-data.co.uk). Si la
+  // descarga falla o no hay datos fiables de ambos equipos, es null y el
+  // motor sigue solo con el modelo de goles.
+  const marketRating = await getMarketRating(leagueId, homeTeam.name, awayTeam.name).catch(() => null);
+
   const prediction = calculateMatchPrediction(
     homeTeam,
     awayTeam,
@@ -572,6 +578,7 @@ export async function getMatchPredictionDetails(homeTeamId, awayTeamId, leagueId
       homeHistory,
       awayHistory,
       commonOpponents,
+      marketRating,
     }
   );
 

@@ -119,7 +119,7 @@ export function recordPrediction({ leagueId, homeTeam, awayTeam, prediction, kic
     // abrio el partido en la web.
     source,
     // Con que version del modelo de goles se hizo (v1 = el anterior, v2 = el nuevo).
-    model: prediction.model?.goals || 'v1',
+    model: prediction.model?.marketRating ? 'v2+cuotas' : prediction.model?.goals || 'v1',
     dataQuality: prediction.dataQuality ?? null,
     expectedGoals: prediction.expectedGoals ?? null,
     probabilities: prediction.probabilities ?? null,
@@ -389,7 +389,7 @@ export function buildReport(predictions) {
     porNivelDeRiesgo: groupBy(rows, (r) => r.tier),
     porLiga: groupBy(rows, (r) => r.leagueId),
     // Comparacion directa del modelo anterior (v1) y el nuevo (v2) con partidos reales.
-    porModelo: groupBy(rows, (r) => (r.model === 'v2' ? 'modelo nuevo (v2)' : 'modelo anterior (v1)')),
+    porModelo: groupBy(rows, (r) => (r.model === 'v2+cuotas' ? 'v2 + cuotas pasadas' : r.model === 'v2' ? 'modelo nuevo (v2)' : 'modelo anterior (v1)')),
     // Los registros automaticos cubren TODOS los partidos de las ligas, sin
     // sesgo de seleccion; los manuales son solo los que alguien abrio.
     porOrigen: groupBy(rows, (r) => (r.source === 'auto' ? 'automatico' : 'manual')),

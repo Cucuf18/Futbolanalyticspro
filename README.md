@@ -347,3 +347,11 @@ Cuando la API gratuita fallaba un instante (límite de 10 consultas por minuto),
 ## 🎯 Correcciones de sesgo en los picks
 
 `server/services/biasCorrections.js` ajusta la probabilidad mostrada en dos casos medidos con datos (picks de goles de un equipo en la línea 1.5, y picks de alta probabilidad en Ligue 1 y Bundesliga). Detalle, números y lo descartado en `docs/LABORATORIO_MODELO.md`. Apagar: variable de entorno `BIAS_CORRECTIONS=off`.
+
+
+## 📈 Ratings aprendidos de las cuotas pasadas (activo por defecto)
+
+`server/services/marketRatings.js` aprende, de las cuotas de cierre de los partidos anteriores (CSV gratuitos de football-data.co.uk), un rating por equipo; `server/services/marketBlend.js` mezcla el resultado (85%) con el modelo de goles (15%) y ajusta los goles esperados para que todos los mercados sean coherentes. Reduce la distancia con el mercado en 1X2 de +0.017 a +0.006 de error y acierta ~1 ganador más por cada 100 partidos (detalle en `docs/LABORATORIO_MODELO.md`). **Sigue siendo peor que el mercado y no da ventaja apostando.**
+- Descarga en segundo plano al arrancar; nunca hace esperar al usuario. Si falla, se usa solo el modelo de goles.
+- Apagar: variable de entorno `MARKET_RATINGS=off`.
+- Corrección incluida: cuando la API gratuita responde "demasiadas consultas" con reinicio en 0 segundos, ya no se esperan 61 s sino lo que indica la API.

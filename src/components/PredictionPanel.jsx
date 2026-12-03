@@ -272,7 +272,7 @@ export default function PredictionPanel({ predictionData, isPremium, onOpenPremi
         </div>
 
         {/* ========== MERCADO VS MODELO ========== */}
-        <MarketCompare matchInfo={matchInfo} probabilities={probabilities} probabilitiesSecondary={probabilitiesSecondary} />
+        <MarketCompare matchInfo={matchInfo} probabilities={probabilities} probabilitiesSecondary={probabilitiesSecondary} modelInfo={prediction.model} />
 
         {/* ========== DEPTH METRICS ========== */}
         <DepthMetrics

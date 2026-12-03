@@ -33,7 +33,7 @@ function Row({ label, model, market }) {
  * referencia; el modelo es contexto. Una discrepancia grande se marca con
  * cautela, porque en las pruebas historicas solian ser error del modelo.
  */
-export default function MarketCompare({ matchInfo, probabilities, probabilitiesSecondary }) {
+export default function MarketCompare({ matchInfo, probabilities, probabilitiesSecondary, modelInfo }) {
   const [state, setState] = useState({ status: 'loading' });
   const leagueId = matchInfo?.league?.id;
   const home = matchInfo?.homeTeam?.name;
@@ -91,6 +91,11 @@ export default function MarketCompare({ matchInfo, probabilities, probabilitiesS
       )}
       {m.over25 && <Row label="Más de 2.5" model={over} market={m.over25.over} />}
       <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '10px', lineHeight: 1.55 }}>
+        {modelInfo?.marketRating && (
+          <span style={{ display: 'block', marginBottom: '6px', color: 'var(--text-muted)' }}>
+            Este partido usa ratings aprendidos de las cuotas pasadas (85%) junto al modelo de goles (15%), por eso se parece más al mercado.
+          </span>
+        )}
         {big
           ? 'El modelo se aleja del mercado más de 5 puntos. En 7.345 partidos de prueba, esas discrepancias fueron error del modelo y no información nueva: ante una diferencia así, es más prudente confiar en el mercado.'
           : 'El modelo y el mercado coinciden de forma razonable.'}

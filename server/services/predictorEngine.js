@@ -1,6 +1,7 @@
 import { getWeights, getMarketReliability } from './weightOptimizer.js';
 import { goalsModelV2 } from './goalsModelV2.js';
 import { applyKnownBiases } from './biasCorrections.js';
+import { blendWithMarketRating } from './marketBlend.js';
 import { getLeagueProfile, getSignatureBonus, getSignatureNote } from './leagueProfiles.js';
 import { getRating, eloToXgMultiplier } from './ratingPool.js';
 import {
@@ -825,6 +826,23 @@ export function calculateMatchPrediction(
     base_xG_Away = v2.la;
   }
 
+  // ── MEZCLA CON RATINGS APRENDIDOS DE LAS CUOTAS PASADAS ──
+  // 85% ratings del mercado + 15% modelo de goles (docs/LABORATORIO_MODELO.md).
+  // Solo si hay ratings fiables de AMBOS equipos. Apagar: MARKET_RATINGS=off.
+  let marketBlend = null;
+  if (useV2 && options.marketRating?.probs && process.env.MARKET_RATINGS !== 'off') {
+    marketBlend = blendWithMarketRating({
+      lh: base_xG_Home,
+      la: base_xG_Away,
+      rho: leagueProfile.rho ?? DEFAULT_RHO,
+      marketProbs: options.marketRating.probs,
+    });
+    if (marketBlend) {
+      base_xG_Home = marketBlend.lh;
+      base_xG_Away = marketBlend.la;
+    }
+  }
+
   // ── 2. H2H PONDERADO ──
   if (!useV2 && h2hHistory && h2hHistory.length > 0) {
     let h2hGoalsHome = 0;
@@ -1033,7 +1051,7 @@ export function calculateMatchPrediction(
 
   return {
     league: { id: leagueProfile.id, name: leagueProfile.name },
-    model: { goals: useV2 ? 'v2' : 'v1', ...(useV2 ? { homeSample: v2.homeSample, awaySample: v2.awaySample } : {}) },
+    model: { goals: useV2 ? 'v2' : 'v1', marketRating: Boolean(marketBlend), ...(useV2 ? { homeSample: v2.homeSample, awaySample: v2.awaySample } : {}) },
     probabilities: { homeWin: pctHomeWin, draw: pctDraw, awayWin: pctAwayWin },
     expectedGoals: {
       home: Number(xG_Home.toFixed(2)),

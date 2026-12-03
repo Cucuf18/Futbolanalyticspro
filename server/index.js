@@ -14,6 +14,7 @@ import { runAutoRegister } from './services/autoRegister.js';
 import { betsRouter, diagRouter } from './betsRoutes.js';
 import { getMarketFor } from './services/marketOdds.js';
 import { markUserActivity } from './services/footballDataClient.js';
+import { warmUp as warmUpMarketRatings } from './services/marketRatings.js';
 import { getCompetition } from './services/euroCups.js';
 import { settleBets } from './services/bets.js';
 import { getUpcoming, recordGames, getBasketballReport, autoRun as basketballAutoRun } from './services/basketball.js';
@@ -262,6 +263,9 @@ async function autoRegister() {
 }
 // Se espera unos minutos tras arrancar para no competir con las
 // primeras visitas por el cupo de la API.
+// Los ratings aprendidos de las cuotas se descargan en segundo plano al arrancar.
+setTimeout(() => warmUpMarketRatings().then((v) => v && console.log('[Ratings] listos:', JSON.stringify(v.loaded))), 10 * 1000).unref?.();
+
 setTimeout(autoRegister, 3 * 60 * 1000).unref?.();
 
 async function basketballJob() {

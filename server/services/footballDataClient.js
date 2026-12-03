@@ -78,7 +78,9 @@ export async function fetchFromApi(endpoint) {
         if (resetSeconds !== null) rateLimitResetMs = Date.now() + parseInt(resetSeconds, 10) * 1000;
 
         if (res.status === 429) {
-          const wait = Math.min(65, (parseInt(resetSeconds, 10) || 60) + 1);
+          // Se espera lo que indica la API (0 segundos es un valor valido); sin dato, 60.
+          const parsed = parseInt(resetSeconds, 10);
+          const wait = Math.min(65, (Number.isFinite(parsed) ? parsed : 60) + 1);
           if (attempt === 0) {
             console.warn(`[API] 429 en ${endpoint}. Reintentando en ${wait}s.`);
             rateLimitRemaining = 0;

@@ -23,6 +23,7 @@ import path from 'path';
 import { calculateMatchPrediction } from '../server/services/predictorEngine.js';
 import { getLeagueProfile } from '../server/services/leagueProfiles.js';
 import { gradePick } from '../server/services/backtest.js';
+import { createState as createMrState, observe as mrObserve, closingProbsFromRow, MR } from '../server/services/marketRatings.js';
 
 const args = process.argv.slice(2);
 const dumpIdx = args.indexOf('--dump');
@@ -155,6 +156,7 @@ const records = []; // un registro por partido predicho
 const idMaps = {};
 for (const [code, leagueId] of Object.entries(LEAGUES)) {
   const state = createState();
+  const mrState = createMrState();
   const profile = getLeagueProfile(leagueId);
   idMaps[leagueId] = new Map();
   const idOf = (name) => {
@@ -176,6 +178,10 @@ for (const [code, leagueId] of Object.entries(LEAGUES)) {
     if (s > 0) newSeason(state);
 
     for (const m of matches) {
+      // Ratings aprendidos de las cuotas pasadas: la prediccion es ANTERIOR al partido
+      // (observe predice y luego aprende), igual que en produccion.
+      const mrPre = mrObserve(mrState, leagueId, m.home, m.away, `s${s}`, closingProbsFromRow(m.row));
+      const marketRating = mrPre.nHome >= MR.MIN_RATED && mrPre.nAway >= MR.MIN_RATED ? { probs: mrPre.probs } : null;
       m.homeId = idOf(m.home);
       m.awayId = idOf(m.away);
       const hPrev = state.teams.get(m.homeId);
@@ -195,7 +201,7 @@ for (const [code, leagueId] of Object.entries(LEAGUES)) {
         const eloOf = (id) => ({ elo: Math.round(state.elo.get(id)), matches: state.teams.get(id).matches.length, confidence: Math.min(1, state.teams.get(id).matches.length / 20), known: true });
         try {
           const pred = calculateMatchPrediction(snap(hPrev), snap(aPrev), [], null, null, {
-            leagueId, isLiveData: true, skipMonteCarlo: true, now: new Date(m.date).getTime(),
+            leagueId, isLiveData: true, skipMonteCarlo: true, now: new Date(m.date).getTime(), marketRating,
             homeHistory: historyOf(state, m.homeId, profile.goalsPerTeam),
             awayHistory: historyOf(state, m.awayId, profile.goalsPerTeam),
             homeRating: eloOf(m.homeId), awayRating: eloOf(m.awayId),
@@ -212,7 +218,7 @@ for (const [code, leagueId] of Object.entries(LEAGUES)) {
             }
           }
           records.push({
-            picks, goalsModel: pred.model?.goals || 'v1', xgh: pred.expectedGoals?.home, xga: pred.expectedGoals?.away,
+            picks, goalsModel: pred.model?.marketRating ? 'v2+cuotas' : pred.model?.goals || 'v1', xgh: pred.expectedGoals?.home, xga: pred.expectedGoals?.away,
             leagueId, season: s, date: m.date, hg: m.hg, ag: m.ag,
             model: { h: pr.homeWin / 100, d: pr.draw / 100, a: pr.awayWin / 100, over: sec.over25 / 100, under: sec.under25 / 100 },
             // Probabilidades justas (sin margen) del cierre de Pinnacle y del promedio

@@ -106,3 +106,35 @@ Motor v2 completo sobre 7.345 partidos (3 temporadas, 8 ligas).
 - Apagar sin tocar código: `BIAS_CORRECTIONS=off` en Render.
 
 **Límites:** las mejoras son de uno a tres puntos y no cambian la rentabilidad. Se validó en una sola temporada. Corners, tarjetas y tiros no se pueden verificar y no están en estas cifras.
+
+---
+
+## Aplicado en producción: ratings aprendidos de las cuotas pasadas (29/11/2026)
+
+Se llevó a la página el experimento de `ml/market_ratings.py`: cada equipo tiene un rating que se ajusta para reproducir las probabilidades que el mercado dio en sus partidos anteriores (cuotas de cierre de los CSV gratuitos de football-data.co.uk, temporada actual y anterior). El 1X2 de cada partido pasa a ser **85% ratings + 15% modelo de goles**, y luego se ajustan los goles esperados para que TODOS los mercados (goles, ambos marcan, handicap, doble oportunidad) sean coherentes con ese 1X2.
+
+**Modo elegido:** se conserva el total de goles del modelo y solo se reparte entre local y visita. El modo alternativo (ajustar también el total para igualar el empate) mejoraba un poco más el 1X2 (+0.0046 contra +0.0060) pero empeoraba más/menos 2.5 (+0.0196 contra +0.0164), así que no es el predeterminado (`MR_FIT_MODE=both` lo activa solo para pruebas).
+
+**Medido con el motor completo, mismos 7.345 partidos** (diferencia de error con el mercado en 1X2; menor = mejor):
+
+| Temporada | Antes | Con ratings |
+|---|---|---|
+| 2023/24 | +0.0328 | +0.0096 |
+| 2024/25 | +0.0194 | +0.0095 |
+| 2025/26 (prueba) | +0.0169 | **+0.0060** |
+
+- Distancia media al mercado en 2025/26: 4.05 → 2.68 puntos porcentuales.
+- Ganador acertado (2025/26): 50.7% → 51.6%. El mercado: 52.3%.
+- Las 8 ligas mejoran en error 1X2 y en acierto del ganador (de +0.7 a +1.9 puntos).
+- Más/menos 2.5: sin cambio (+0.0164), porque se conserva el total de goles.
+- Calibración de picks (2025/26): Brier 0.1934 → 0.1906; Seguros dice 73.5% y acierta 74.0%.
+- **Sigue siendo peor que el mercado, de forma significativa, y no da ventaja apostando.**
+
+**Cómo funciona en la web:**
+- Al arrancar el servidor se descargan en segundo plano los CSV de las 8 ligas (2 temporadas) y se aprenden los ratings (~10 s). Mientras no estén listos, o si la descarga falla, las predicciones usan solo el modelo de goles (nadie espera por la descarga). Se refrescan cada 12 h sirviendo lo anterior mientras tanto.
+- Solo se usan si ambos equipos tienen al menos 5 partidos con cuotas y el nombre se une sin dudas con el de football-data.org. Si no, se usa el modelo de goles.
+- Las predicciones registradas se etiquetan `v2+cuotas`, y la tabla "Por versión del modelo" de *Rendimiento* las compara con las anteriores usando partidos reales.
+- Apagar sin tocar código: variable `MARKET_RATINGS=off` en Render.
+- Ligas cubiertas: PL, Championship, La Liga, Serie A, Bundesliga, Ligue 1, Eredivisie y Primeira. No cubre Brasileirão ni Champions.
+
+**Verificación:** el cálculo de ratings en JavaScript da resultados idénticos a la versión de Python en 320 partidos (`tests/marketRatings.test.js`). Límites: las cifras vienen de datos históricos (los nombres de equipos se unen directamente en la prueba, en la web mediante `sameTeam`), y la descarga en vivo desde football-data.co.uk no se pudo probar desde el entorno de desarrollo, solo con archivos simulados.
