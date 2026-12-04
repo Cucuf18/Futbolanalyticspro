@@ -225,6 +225,21 @@ export async function getRatingState(now = new Date(), { wait = false } = {}) {
   return null;
 }
 
+/** Estado de los ratings, para /api/health: asi se puede comprobar sin mirar los registros. */
+export function getRatingStatus() {
+  const v = cache.value;
+  const loaded = v?.loaded || {};
+  const ratedTeams = v ? [...v.state.teams.values()].filter((t) => t.n >= MR.MIN_RATED).length : 0;
+  return {
+    listos: Boolean(v),
+    descargando: Boolean(building),
+    construidosEn: v?.builtAt || null,
+    temporada: v?.seasonKey || null,
+    partidosPorLiga: loaded,
+    equiposConRating: ratedTeams,
+  };
+}
+
 /** Para calentar los ratings al arrancar el servidor. */
 export function warmUp(now = new Date()) {
   return getRatingState(now, { wait: true }).catch(() => null);

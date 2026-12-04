@@ -14,7 +14,7 @@ import { runAutoRegister } from './services/autoRegister.js';
 import { betsRouter, diagRouter } from './betsRoutes.js';
 import { getMarketFor } from './services/marketOdds.js';
 import { markUserActivity } from './services/footballDataClient.js';
-import { warmUp as warmUpMarketRatings } from './services/marketRatings.js';
+import { warmUp as warmUpMarketRatings, getRatingStatus } from './services/marketRatings.js';
 import { getCompetition } from './services/euroCups.js';
 import { settleBets } from './services/bets.js';
 import { getUpcoming, recordGames, getBasketballReport, autoRun as basketballAutoRun } from './services/basketball.js';
@@ -35,6 +35,7 @@ app.get('/api/health', (req, res) => {
     status: 'OK',
     service: 'FutbolAnalytics Predictive Engine API',
     persistence: usingDatabase() ? 'postgres' : 'archivos-locales',
+    ratings: getRatingStatus(),
     timestamp: new Date().toISOString(),
   });
 });

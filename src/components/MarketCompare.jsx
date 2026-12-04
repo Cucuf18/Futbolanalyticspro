@@ -64,7 +64,16 @@ export default function MarketCompare({ matchInfo, probabilities, probabilitiesS
       : state.status === 'error'
         ? 'No se pudieron consultar las cuotas ahora mismo.'
         : 'No hay cuotas publicadas para este partido todavía (la fuente solo trae los partidos de la semana).';
-    return <div style={{ ...card, color: 'var(--text-muted)', fontSize: '13px' }}>{title}{msg}</div>;
+    return (
+      <div style={{ ...card, color: 'var(--text-muted)', fontSize: '13px' }}>
+        {title}{msg}
+        {modelInfo?.marketRating && (
+          <div style={{ marginTop: '8px' }}>
+            Aun sin cuotas de esta semana, las probabilidades de este partido usan ratings aprendidos de las cuotas pasadas (85%) junto al modelo de goles (15%).
+          </div>
+        )}
+      </div>
+    );
   }
 
   const m = state.market;

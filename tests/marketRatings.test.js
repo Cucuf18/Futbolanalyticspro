@@ -162,3 +162,26 @@ test('con datos vencidos se sirve lo anterior mientras se actualiza', async () =
     globalThis.fetch = saved;
   }
 });
+
+test('getRatingStatus: indica si los ratings estan listos y cuantos equipos tienen rating', async () => {
+  M._resetForTests();
+  const before = M.getRatingStatus();
+  assert.equal(before.listos, false);
+  assert.equal(before.equiposConRating, 0);
+  const saved = globalThis.fetch;
+  const header = 'Div,Date,HomeTeam,AwayTeam,AvgCH,AvgCD,AvgCA';
+  const rows = Array.from({ length: 8 }, (_, i) => `E0,${String(10 + i).padStart(2, '0')}/09/2026,Man City,Wolves,1.4,5,8`);
+  globalThis.fetch = async (url) => ({ ok: String(url).includes('/E0.csv'), status: 200, text: async () => [header, ...rows].join('\n') });
+  try {
+    await M.warmUp(new Date('2026-11-28T12:00:00Z'));
+    const after = M.getRatingStatus();
+    assert.equal(after.listos, true);
+    assert.equal(after.descargando, false);
+    assert.equal(after.equiposConRating, 2);
+    assert.equal(after.temporada, '2627');
+    assert.ok(after.partidosPorLiga.PL > 0);
+    assert.ok(after.construidosEn);
+  } finally {
+    globalThis.fetch = saved;
+  }
+});
