@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { fetchFromApi } from './footballDataClient.js';
 import { readBlob, writeBlob } from './persistence.js';
+import { PRINCIPAL, blobNames, loadProfiles } from './profiles.js';
 import { gradePick, findMatchForPrediction, wilsonInterval, confidenceLevel } from './backtest.js';
 
 /**
@@ -211,33 +212,33 @@ export function summarize(bets, settings = {}) {
 
 /* ─────────────── almacenamiento ─────────────── */
 
-function load() {
-  const saved = readBlob('bets');
+function load(profileId = PRINCIPAL) {
+  const saved = readBlob(blobNames(profileId).bets);
   return saved && Array.isArray(saved.bets) ? saved : { bets: [] };
 }
-function save(data) {
+function save(data, profileId = PRINCIPAL) {
   data.bets = data.bets.slice(-MAX_BETS);
-  return writeBlob('bets', data);
+  return writeBlob(blobNames(profileId).bets, data);
 }
-export function getSettings() {
-  return { initialBankroll: 0, ...(readBlob('betSettings') || {}) };
+export function getSettings(profileId = PRINCIPAL) {
+  return { initialBankroll: 0, ...(readBlob(blobNames(profileId).settings) || {}) };
 }
-export function setInitialBankroll(value) {
+export function setInitialBankroll(value, profileId = PRINCIPAL) {
   const v = num(value);
   if (v === null || v < 0 || v > 1e9) return { error: 'La banca inicial debe ser un numero entre 0 y 1,000,000,000.' };
-  writeBlob('betSettings', { ...getSettings(), initialBankroll: round2(v) });
+  writeBlob(blobNames(profileId).settings, { ...getSettings(profileId), initialBankroll: round2(v) });
   return { ok: true };
 }
 
-export function listBets() {
-  const bets = [...load().bets].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-  return { bets, summary: summarize(bets, getSettings()), settings: getSettings() };
+export function listBets(profileId = PRINCIPAL) {
+  const bets = [...load(profileId).bets].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  return { bets, summary: summarize(bets, getSettings(profileId)), settings: getSettings(profileId) };
 }
 
-export function addBet(body) {
+export function addBet(body, profileId = PRINCIPAL) {
   const v = validateBetInput(body);
   if (v.error) return v;
-  const data = load();
+  const data = load(profileId);
   const bet = {
     id: crypto.randomUUID(),
     createdAt: new Date().toISOString(),
@@ -248,13 +249,13 @@ export function addBet(body) {
     needsManual: !v.bet.legs.some((l) => l.auto),
   };
   data.bets.push(bet);
-  save(data);
+  save(data, profileId);
   return { bet };
 }
 
-export function resolveBet(id, status, customPayout = null) {
+export function resolveBet(id, status, customPayout = null, profileId = PRINCIPAL) {
   if (!['WON', 'LOST', 'VOID', 'PENDING'].includes(status)) return { error: 'Estado no valido.' };
-  const data = load();
+  const data = load(profileId);
   const bet = data.bets.find((b) => b.id === id);
   if (!bet) return { error: 'No existe esa apuesta.', notFound: true };
   if (status === 'PENDING') {
@@ -267,27 +268,27 @@ export function resolveBet(id, status, customPayout = null) {
     if (customPayout !== null && (p === null || p < 0 || p > 1e9)) return { error: 'El cobro debe ser un numero valido.' };
     finalize(bet, status, p);
   }
-  save(data);
+  save(data, profileId);
   return { bet };
 }
 
-export function setClosingOdds(id, value) {
+export function setClosingOdds(id, value, profileId = PRINCIPAL) {
   const v = value === null || value === '' ? null : num(value);
   if (v !== null && (v < 1.01 || v > 1000)) return { error: 'La cuota de cierre debe estar entre 1.01 y 1000.' };
-  const data = load();
+  const data = load(profileId);
   const bet = data.bets.find((b) => b.id === id);
   if (!bet) return { error: 'No existe esa apuesta.', notFound: true };
   bet.closingOdds = v === null ? null : round2(v);
-  save(data);
+  save(data, profileId);
   return { bet };
 }
 
-export function deleteBet(id) {
-  const data = load();
+export function deleteBet(id, profileId = PRINCIPAL) {
+  const data = load(profileId);
   const before = data.bets.length;
   data.bets = data.bets.filter((b) => b.id !== id);
   if (data.bets.length === before) return { error: 'No existe esa apuesta.', notFound: true };
-  save(data);
+  save(data, profileId);
   return { ok: true };
 }
 
@@ -319,9 +320,13 @@ export function applyResults(bets, matchesByLeague) {
   return changed;
 }
 
-export async function settleBets() {
-  const data = load();
-  const pending = data.bets.filter((b) => b.status === 'PENDING');
+/**
+ * Resuelve las apuestas pendientes de TODAS las cuentas (o de las indicadas).
+ * Los partidos terminados de cada liga se piden una sola vez y se comparten.
+ */
+export async function settleBets(profileIds = loadProfiles().map((p) => p.id)) {
+  const sets = profileIds.map((id) => ({ id, data: load(id) }));
+  const pending = sets.flatMap((d) => d.data.bets.filter((b) => b.status === 'PENDING'));
   const leagues = [
     ...new Set(pending.flatMap((b) => b.legs.filter((l) => l.result === null && l.auto).map((l) => l.leagueId))),
   ];
@@ -335,7 +340,11 @@ export async function settleBets() {
     const res = await fetchFromApi(`/competitions/${leagueId}/matches?status=FINISHED&dateFrom=${dateFrom}&dateTo=${dateTo}`);
     matchesByLeague[leagueId] = res?.matches || [];
   }
-  const changed = applyResults(data.bets, matchesByLeague);
-  if (changed > 0) save(data);
+  let changed = 0;
+  for (const d of sets) {
+    const c = applyResults(d.data.bets, matchesByLeague);
+    if (c > 0) save(d.data, d.id);
+    changed += c;
+  }
   return { checked: pending.length, changed };
 }

@@ -81,7 +81,8 @@ export default function MisApuestas() {
         <h3 style={{ fontSize: '17px', fontWeight: 800 }}>Mis apuestas reales</h3>
         <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', margin: '6px 0 14px', lineHeight: 1.5 }}>
           Aquí llevas tu banca y tu yield con las cuotas reales de tu casa. Son datos tuyos, así que están
-          protegidos con una clave que tú defines en el servidor (variable BETS_TOKEN).
+          protegidos con una clave que tú defines en el servidor (BETS_TOKEN). Cada cuenta (BETS_TOKEN_2, BETS_TOKEN_3...) tiene su propia clave,
+          banca y apuestas, separadas por completo: la clave que escribas decide a cuál entras.
         </p>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           <input
@@ -106,12 +107,14 @@ export default function MisApuestas() {
     <div className="glass-card" style={wrap}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '14px' }}>
         <div>
-          <h3 style={{ fontSize: '17px', fontWeight: 800 }}>Mis apuestas reales</h3>
+          <h3 style={{ fontSize: '17px', fontWeight: 800 }}>
+            Mis apuestas reales{data?.profile ? <span style={{ color: 'var(--accent-cyan)' }}> · {data.profile.name}</span> : null}
+          </h3>
           <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Con las cuotas reales de tu casa. Es lo único que dice si ganas dinero.</div>
         </div>
         <div style={{ display: 'flex', gap: '8px' }}>
           <button onClick={() => run(betsApi.settleNow)} style={btn('var(--accent-cyan)')}>Comprobar resultados</button>
-          <button onClick={() => { setToken(''); setAuthed(false); setData(null); }} style={btn('var(--text-muted)')}>Salir</button>
+          <button onClick={() => { setToken(''); setAuthed(false); setData(null); }} style={btn('var(--text-muted)')} title="Cierra esta cuenta para entrar a otra con su clave">Cambiar de cuenta</button>
         </div>
       </div>
 

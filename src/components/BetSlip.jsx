@@ -70,7 +70,7 @@ export default function BetSlip() {
     setBusy(true);
     setMsg(null);
     try {
-      await betsApi.add({
+      const saved = await betsApi.add({
         stake: s,
         odds: o,
         legs: slip.map((p) => ({
@@ -88,7 +88,7 @@ export default function BetSlip() {
       clearSlip();
       setStake('');
       setTotalOdds('');
-      setMsg({ ok: true, text: 'Apuesta registrada. Se resolverá sola cuando termine el partido.' });
+      setMsg({ ok: true, text: `Apuesta registrada en la cuenta "${saved?.profile?.name || 'principal'}". Se resolverá sola cuando termine el partido.` });
     } catch (e) {
       setMsg({ ok: false, text: e.message });
     } finally {

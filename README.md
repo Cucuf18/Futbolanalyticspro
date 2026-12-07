@@ -355,3 +355,17 @@ Cuando la API gratuita fallaba un instante (límite de 10 consultas por minuto),
 - Descarga en segundo plano al arrancar; nunca hace esperar al usuario. Si falla, se usa solo el modelo de goles.
 - Apagar: variable de entorno `MARKET_RATINGS=off`.
 - Corrección incluida: cuando la API gratuita responde "demasiadas consultas" con reinicio en 0 segundos, ya no se esperan 61 s sino lo que indica la API.
+
+
+## 👥 Varias cuentas en "Mis apuestas reales"
+
+Cada cuenta tiene **su propia clave, banca inicial, apuestas y resultados**, separadas por completo. Se configuran en Render → Environment:
+
+| Variable | Para qué |
+|---|---|
+| `BETS_TOKEN` | Clave de la cuenta **principal** (conserva las apuestas que ya existían) |
+| `BETS_NAME` | Nombre de la principal (opcional; por defecto "Principal") |
+| `BETS_TOKEN_2` … `BETS_TOKEN_9` | Clave de las cuentas 2 a 9 |
+| `BETS_NAME_2` … `BETS_NAME_9` | Nombre de cada una (opcional; por defecto "Cuenta 2", "Cuenta 3"...) |
+
+La clave que se escribe al entrar decide la cuenta. *Cambiar de cuenta* cierra la actual para entrar a otra. Al registrar una apuesta desde el boleto, el aviso indica en qué cuenta quedó. Si dos cuentas repiten la misma clave, solo vale la primera. Las apuestas pendientes de todas las cuentas se resuelven solas con una única consulta a la API por liga.
